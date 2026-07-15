@@ -153,15 +153,14 @@ def calculate_sr_zones():
     r1, r2, r3, s1, s2, s3 = outputs
     return r1, r2, r3, s1, s2, s3
 
-# 当使用该指标时，执行以下代码
-if __name__ == "__main__":
-    # 计算排名前三的支撑阻力级别
-    r1, r2, r3, s1, s2, s3 = calculate_sr_zones()
-    
-    # 绘制支撑阻力线（富途牛牛简化版API，不支持颜色、线宽等参数）
-    plot("R1", r1)
-    plot("R2", r2)
-    plot("R3", r3)
-    plot("S1", s1)
-    plot("S2", s2)
-    plot("S3", s3)
+# 富途指标运行时直接执行输出声明；回测器要求显式注册Sequence结果。
+r1, r2, r3, s1, s2, s3 = calculate_sr_zones()
+output_parameter(R1=r1, R2=r2, R3=r3, S1=s1, S2=s2, S3=s3)
+
+# 绘制支撑阻力线（富途牛牛简化版API，不支持颜色、线宽等参数）
+plot("R1", r1)
+plot("R2", r2)
+plot("R3", r3)
+plot("S1", s1)
+plot("S2", s2)
+plot("S3", s3)
