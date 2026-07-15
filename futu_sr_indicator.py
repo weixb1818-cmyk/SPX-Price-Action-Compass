@@ -33,7 +33,9 @@ def _build_levels(highs, lows, closes):
     # ATR keeps the price tolerance useful in both quiet and volatile regimes.
     true_ranges = []
     for i in range(n):
-        previous_close = closes[i - 1] if i else closes[i]
+        previous_close = closes[i]
+        if i > 0:
+            previous_close = closes[i - 1]
         true_ranges.append(max(
             highs[i] - lows[i],
             abs(highs[i] - previous_close),
@@ -86,7 +88,10 @@ def _build_levels(highs, lows, closes):
         if not current_cluster:
             current_cluster.append(pt)
         else:
-            avg_price = sum(p["price"] for p in current_cluster) / len(current_cluster)
+            total_price = 0.0
+            for p in current_cluster:
+                total_price += p["price"]
+            avg_price = total_price / len(current_cluster)
             if abs(pt["price"] - avg_price) / avg_price <= tolerance_percent:
                 current_cluster.append(pt)
             else:
@@ -98,9 +103,16 @@ def _build_levels(highs, lows, closes):
 
     zones = []
     for cluster in clusters:
-        avg_price = sum(p["price"] for p in cluster) / len(cluster)
-        high_touches = sum(p["type"] == "high" for p in cluster)
-        low_touches = sum(p["type"] == "low" for p in cluster)
+        total_price = 0.0
+        high_touches = 0
+        low_touches = 0
+        for p in cluster:
+            total_price += p["price"]
+            if p["type"] == "high":
+                high_touches += 1
+            else:
+                low_touches += 1
+        avg_price = total_price / len(cluster)
         zone_type = "flip"
         if high_touches > 0 and low_touches == 0:
             zone_type = "resistance"
@@ -116,13 +128,22 @@ def _build_levels(highs, lows, closes):
 
     zones.sort(key=lambda x: x["strength"], reverse=True)
     latest_close = closes[-1]
-    resistances = [z for z in zones if z["price"] > latest_close]
-    supports = [z for z in zones if z["price"] <= latest_close]
+    resistances = []
+    supports = []
+    for z in zones:
+        if z["price"] > latest_close:
+            resistances.append(z)
+        else:
+            supports.append(z)
     resistances.sort(key=lambda x: x["price"])
     supports.sort(key=lambda x: x["price"], reverse=True)
 
-    resistance_values = [z["price"] for z in resistances[:LEVELS_PER_SIDE]]
-    support_values = [z["price"] for z in supports[:LEVELS_PER_SIDE]]
+    resistance_values = []
+    support_values = []
+    for z in resistances[:LEVELS_PER_SIDE]:
+        resistance_values.append(z["price"])
+    for z in supports[:LEVELS_PER_SIDE]:
+        support_values.append(z["price"])
     return (
         resistance_values + [float('nan')] * (LEVELS_PER_SIDE - len(resistance_values))
         + support_values + [float('nan')] * (LEVELS_PER_SIDE - len(support_values))
@@ -138,16 +159,22 @@ def calculate_sr_zones():
 
     raw_high = high()
     raw_low = low()
-    highs = [float(raw_high[i]) for i in range(n)]
-    lows = [float(raw_low[i]) for i in range(n)]
-    closes = [float(raw_close[i]) for i in range(n)]
+    highs = []
+    lows = []
+    closes = []
+    for i in range(n):
+        highs.append(float(raw_high[i]))
+        lows.append(float(raw_low[i]))
+        closes.append(float(raw_close[i]))
     r1_val, r2_val, r3_val, s1_val, s2_val, s3_val = _build_levels(
         highs, lows, closes
     )
 
     c_seq = close()
     values = [r1_val, r2_val, r3_val, s1_val, s2_val, s3_val]
-    outputs = [c_seq * 0.0 + value for value in values]
+    outputs = []
+    for value in values:
+        outputs.append(c_seq * 0.0 + value)
     
     # 保持富途指标的6条Sequence输出接口。
     r1, r2, r3, s1, s2, s3 = outputs
