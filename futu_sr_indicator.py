@@ -36,17 +36,15 @@ def _build_levels(highs, lows, closes):
         previous_close = closes[i]
         if i > 0:
             previous_close = closes[i - 1]
-        true_ranges.append(max(
-            highs[i] - lows[i],
-            abs(highs[i] - previous_close),
-            abs(lows[i] - previous_close),
-        ))
+        range_value = highs[i] - lows[i]
+        high_gap = abs(highs[i] - previous_close)
+        low_gap = abs(lows[i] - previous_close)
+        true_ranges.append(max(range_value, high_gap, low_gap))
     atr_window = true_ranges[-ATR_PERIOD:]
     current_atr = sum(atr_window) / len(atr_window)
-    tolerance_percent = max(
-        BASE_TOLERANCE,
-        ATR_TOLERANCE_FACTOR * current_atr / closes[-1],
-    )
+    tolerance_percent = ATR_TOLERANCE_FACTOR * current_atr / closes[-1]
+    if tolerance_percent < BASE_TOLERANCE:
+        tolerance_percent = BASE_TOLERANCE
     start = max(LEFT_STRENGTH, n - LOOKBACK_BARS)
 
     # Only pivots with a complete right-side window are confirmed.
@@ -172,9 +170,7 @@ def calculate_sr_zones():
         highs.append(float(raw_high[i]))
         lows.append(float(raw_low[i]))
         closes.append(float(raw_close[i]))
-    r1_val, r2_val, r3_val, s1_val, s2_val, s3_val = _build_levels(
-        highs, lows, closes
-    )
+    r1_val, r2_val, r3_val, s1_val, s2_val, s3_val = _build_levels(highs, lows, closes)
 
     c_seq = close()
     values = [r1_val, r2_val, r3_val, s1_val, s2_val, s3_val]
