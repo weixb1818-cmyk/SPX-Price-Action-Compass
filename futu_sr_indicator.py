@@ -172,13 +172,12 @@ def _build_levels(highs, lows, closes):
     return levels, starts
 
 
-def _forward_level(c_seq, age_seq, value, start_index, n):
+def _forward_level(c_seq, index_seq, value, start_index):
     """Show a confirmed level only from its confirmation bar onward."""
     if start_index < 0:
         return c_seq * 0.0 + float('nan')
-    # Futu's current-bar counter is 1-based: current bar is 1, previous bar is 2.
-    max_age = n - start_index
-    return iff(age_seq <= max_age, c_seq * 0.0 + value, c_seq * 0.0 + float('nan'))
+    min_index = start_index + 1
+    return iff(index_seq >= min_index, c_seq * 0.0 + value, c_seq * 0.0 + float('nan'))
 
 
 def calculate_sr_zones():
@@ -200,10 +199,10 @@ def calculate_sr_zones():
     level_values, level_starts = _build_levels(highs, lows, closes)
 
     c_seq = close()
-    age_seq = curr_bars_count(c_seq)
+    index_seq = bars_count(c_seq)
     outputs = []
     for i in range(LEVELS_PER_SIDE * 2):
-        outputs.append(_forward_level(c_seq, age_seq, level_values[i], level_starts[i], n))
+        outputs.append(_forward_level(c_seq, index_seq, level_values[i], level_starts[i]))
     
     # 保持富途指标的6条Sequence输出接口。
     r1, r2, r3, s1, s2, s3 = outputs
