@@ -8,7 +8,7 @@
 2. 最近窗口内的价格聚类，识别支撑阻力线并计算触碰次数
 3. 用当前ATR自适应聚类容差，避免固定百分比跨波动环境失真
 
-富途版输出6条水平中心线；每条线只从最近一次确认该价位的时间开始向右显示。
+富途版输出6条当前水平中心线，不输出区域填充、文字或历史确认时间。
 """
 
 # 定义指标基础信息 (缩写, 全名, 是否画在主图, 指标介绍)
@@ -25,10 +25,10 @@ ATR_TOLERANCE_FACTOR = 0.25
 
 
 def _build_levels(highs, lows, closes):
-    """Return R1-R3/S1-S3 and their forward display start indexes."""
+    """Return R1-R3/S1-S3 from confirmed swings in the recent window."""
     n = len(closes)
     if n < max(20, LEFT_STRENGTH + RIGHT_STRENGTH + 1) or closes[-1] <= 0:
-        return [float('nan')] * (LEVELS_PER_SIDE * 2), [-1] * (LEVELS_PER_SIDE * 2)
+        return [float('nan')] * (LEVELS_PER_SIDE * 2)
 
     # ATR keeps the price tolerance useful in both quiet and volatile regimes.
     true_ranges = []
@@ -76,7 +76,7 @@ def _build_levels(highs, lows, closes):
 
     all_points = swing_highs + swing_lows
     if not all_points:
-        return [float('nan')] * (LEVELS_PER_SIDE * 2), [-1] * (LEVELS_PER_SIDE * 2)
+        return [float('nan')] * (LEVELS_PER_SIDE * 2)
 
     all_points.sort(key=lambda x: x["price"])
     clusters = []
@@ -118,15 +118,10 @@ def _build_levels(highs, lows, closes):
             zone_type = "support"
 
         if len(cluster) >= MIN_TOUCHES:
-            latest_index = cluster[0]["index"]
-            for p in cluster:
-                if p["index"] > latest_index:
-                    latest_index = p["index"]
             zones.append({
                 "price": avg_price,
                 "type": zone_type,
                 "strength": len(cluster),
-                "start": latest_index + RIGHT_STRENGTH,
             })
 
     zones.sort(key=lambda x: x["strength"], reverse=True)
@@ -143,41 +138,20 @@ def _build_levels(highs, lows, closes):
 
     resistance_values = []
     support_values = []
-    resistance_starts = []
-    support_starts = []
     for z in resistances[:LEVELS_PER_SIDE]:
         resistance_values.append(z["price"])
-        resistance_starts.append(z["start"])
     for z in supports[:LEVELS_PER_SIDE]:
         support_values.append(z["price"])
-        support_starts.append(z["start"])
     levels = []
-    starts = []
     for value in resistance_values:
         levels.append(value)
-    for start_index in resistance_starts:
-        starts.append(start_index)
     while len(levels) < LEVELS_PER_SIDE:
         levels.append(float('nan'))
-    while len(starts) < LEVELS_PER_SIDE:
-        starts.append(-1)
     for value in support_values:
         levels.append(value)
-    for start_index in support_starts:
-        starts.append(start_index)
     while len(levels) < LEVELS_PER_SIDE * 2:
         levels.append(float('nan'))
-    while len(starts) < LEVELS_PER_SIDE * 2:
-        starts.append(-1)
-    return levels, starts
-
-
-def _forward_level(c_seq, index_seq, value, start_index):
-    """Show a confirmed level only from its confirmation bar onward."""
-    if start_index < 0:
-        return c_seq * 0.0 + float('nan')
-    min_index = start_index + 1
-    return iff(index_seq >= min_index, c_seq * 0.0 + value, c_seq * 0.0 + float('nan'))
+    return levels
 
 
 def calculate_sr_zones():
@@ -196,13 +170,13 @@ def calculate_sr_zones():
         highs.append(float(raw_high[i]))
         lows.append(float(raw_low[i]))
         closes.append(float(raw_close[i]))
-    level_values, level_starts = _build_levels(highs, lows, closes)
+    level_values = _build_levels(highs, lows, closes)
 
     c_seq = close()
-    index_seq = bars_count(c_seq)
+    values = level_values
     outputs = []
-    for i in range(LEVELS_PER_SIDE * 2):
-        outputs.append(_forward_level(c_seq, index_seq, level_values[i], level_starts[i]))
+    for value in values:
+        outputs.append(c_seq * 0.0 + value)
     
     # 保持富途指标的6条Sequence输出接口。
     r1, r2, r3, s1, s2, s3 = outputs
