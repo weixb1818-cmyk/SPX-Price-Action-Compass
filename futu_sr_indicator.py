@@ -144,10 +144,16 @@ def _build_levels(highs, lows, closes):
         resistance_values.append(z["price"])
     for z in supports[:LEVELS_PER_SIDE]:
         support_values.append(z["price"])
-    return (
-        resistance_values + [float('nan')] * (LEVELS_PER_SIDE - len(resistance_values))
-        + support_values + [float('nan')] * (LEVELS_PER_SIDE - len(support_values))
-    )
+    levels = []
+    for value in resistance_values:
+        levels.append(value)
+    while len(levels) < LEVELS_PER_SIDE:
+        levels.append(float('nan'))
+    for value in support_values:
+        levels.append(value)
+    while len(levels) < LEVELS_PER_SIDE * 2:
+        levels.append(float('nan'))
+    return levels
 
 
 def calculate_sr_zones():
