@@ -159,7 +159,7 @@ def calculate_sr_zones():
     n = len(raw_close)
     if n < 20:
         nan_seq = raw_close * 0.0 + float('nan')
-        return nan_seq, nan_seq, nan_seq, nan_seq, nan_seq, nan_seq
+        return [nan_seq, nan_seq, nan_seq, nan_seq, nan_seq, nan_seq]
 
     raw_high = high()
     raw_low = low()
@@ -179,11 +179,16 @@ def calculate_sr_zones():
         outputs.append(c_seq * 0.0 + value)
     
     # 保持富途指标的6条Sequence输出接口。
-    r1, r2, r3, s1, s2, s3 = outputs
-    return r1, r2, r3, s1, s2, s3
+    return outputs
 
 # 富途指标运行时直接执行输出声明；回测器要求显式注册Sequence结果。
-r1, r2, r3, s1, s2, s3 = calculate_sr_zones()
+outputs = calculate_sr_zones()
+r1 = outputs[0]
+r2 = outputs[1]
+r3 = outputs[2]
+s1 = outputs[3]
+s2 = outputs[4]
+s3 = outputs[5]
 output_parameter(R1=r1, R2=r2, R3=r3, S1=s1, S2=s2, S3=s3)
 
 # 绘制支撑阻力线（富途牛牛简化版API，不支持颜色、线宽等参数）
