@@ -39,9 +39,12 @@ def _build_levels(highs, lows, closes):
         range_value = highs[i] - lows[i]
         high_gap = abs(highs[i] - previous_close)
         low_gap = abs(lows[i] - previous_close)
-        true_ranges.append(max(range_value, high_gap, low_gap))
+    true_ranges.append(max(range_value, high_gap, low_gap))
     atr_window = true_ranges[-ATR_PERIOD:]
-    current_atr = sum(atr_window) / len(atr_window)
+    atr_total = 0.0
+    for value in atr_window:
+        atr_total += value
+    current_atr = atr_total / len(atr_window)
     tolerance_percent = ATR_TOLERANCE_FACTOR * current_atr / closes[-1]
     if tolerance_percent < BASE_TOLERANCE:
         tolerance_percent = BASE_TOLERANCE
